@@ -1,0 +1,17 @@
+{
+  "id": "GuZhenRenPilot",
+  "name": "Gu Zhen Ren Advisor",
+  "author": "wwwlh / Codex",
+  "description": "In-game decision advisor and optional auto-play for the Gu Zhen Ren character.",
+  "version": "0.2.0",
+  "min_game_version": "0.111.0",
+  "has_pck": false,
+  "has_dll": true,
+  "affects_gameplay": true,
+  "dependencies": [
+    {
+      "id": "GuZhenRen",
+      "min_version": "0.8.2"
+    }
+  ]
+}

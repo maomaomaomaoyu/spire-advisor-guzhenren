@@ -1,56 +1,47 @@
-# SpireAdvisor: Reverend Insanity
+# 蛊真人实时顾问（STS2）
 
-Compatibility work for the **Gu Zhen Ren / Reverend Insanity** character mod in
-Slay the Spire 2. The target Workshop mod is `GuZhenRen` by `miku332` and
-requires `STS2-RitsuLib` 0.6.16 or newer.
+一个可在 Slay the Spire 2 游戏内运行的《蛊真人》角色决策模组。它读取当前公开局面，在战斗、地图、事件、奖励、商店、休息点和宝箱中选择下一步；默认暂停等待手动操作，按 F9 执行一个建议，按 F8 开启或暂停连续自动游玩。
 
-## Status
+## 当前实现
 
-This repository starts with a compatibility audit tool. It compares the
-character mod's public card, relic, and action identifiers with the vocabulary
-known to an installed SpireAdvisor build. It does not claim that the existing
-SpireNet checkpoints understand custom character mechanics: those checkpoints
-were trained against SpireAdvisor's own observation vocabulary. A useful live
-advisor requires a compatible observation encoder and a model trained or
-validated on Gu Zhen Ren runs.
+- C# 游戏模组直接读取当前游戏状态，并通过游戏自己的命令和界面处理器操作合法选项。
+- 战斗会按卡牌类型、费用、玩家生命、敌方生命和目标类型评分，并选择卡牌目标。
+- 事件会按选项文本和生命风险评分；休息、地图路线、奖励、商店购买和跳过卡牌奖励也有评分策略。
+- `src/guzhenren_advisor/audit.py` 保留为额外的词汇兼容性检查工具。
 
-The local reference copy used to start this work has GuZhenRen 0.8.2 and
-SpireAdvisor 1.2.0 installed. SpireAdvisor's upstream repository currently
-describes v1.9.0, so the compatibility layer will target the upstream protocol
-only after its source and game version are pinned and checked.
+**决策器目前是可解释的规则策略，不是经过蛊真人对局数据训练的 SpireNet 模型。** 当前发行的 SpireAdvisor 检查点针对其自身词汇和角色训练；蛊真人专属卡牌会映射为未知词元，不能据此声称模型懂蛊真人机制。仓库提供的是现在可玩的完整流程顾问原型，策略强度仍需实战验证和迭代。
 
-## First milestone
+## 环境要求
 
-Run the audit against JSON files exported from the mod's public registry and
-SpireAdvisor's `vocab/vocab.json`:
+- Slay the Spire 2 Windows 版和 .NET 9 SDK
+- Workshop《蛊真人》模组 `GuZhenRen`，本机验证版本为 0.8.2
+- 模组依赖会由游戏加载；项目清单要求 `GuZhenRen` 0.8.2 或更新版本
+
+## 构建和安装
+
+在 Windows PowerShell 中运行：
 
 ```powershell
-python -m guzhenren_advisor.audit --base-vocab path\to\vocab.json --ids path\to\guzhenren-ids.json
+dotnet build mod/GuZhenRenPilot/GuZhenRenPilot.csproj -c Release
 ```
 
-`guzhenren-ids.json` is a JSON object whose `cards`, `relics`, and `actions`
-fields are arrays of public string identifiers. The tool reports identifiers
-that the base vocabulary cannot encode and exits nonzero if any are missing.
+项目默认从 `D:\steam\steamapps\common\Slay the Spire 2` 读取游戏程序集，并把 DLL 和模组清单复制到游戏的 `mods/GuZhenRenPilot`。其他 Steam 库可传入 `-p:Sts2Dir="完整游戏目录"`。
 
-## Development
+启动游戏并启用模组后，在一局蛊真人游戏里按 **F9** 执行一个决策；按 **F8** 切换连续自动游玩。左上角状态栏会显示当前模式和最近执行的选择。出现卡牌选择等基础游戏覆盖层时，模组调用游戏内置选择处理器。
+
+## 验证
 
 ```powershell
-python -m pip install -e .
-python -m unittest discover -s tests -v
+dotnet build mod/GuZhenRenPilot/GuZhenRenPilot.csproj -c Release
+$env:PYTHONPATH='src'; python -m unittest discover -s tests -v
 ```
 
-## Scope and safety
+编译已针对本机 STS2 0.115.0 游戏程序集完成。尚未完成载入游戏后的逐房间回归；地图事件文本、卡牌类型名和模组更新可能需要继续校准。
 
-The planned advisor uses only public game state and legal actions. It will not
-inspect draw order, unrevealed rooms, random seeds, or alter save data. Advice
-and any optional automation will be opt-in.
+## 公平性
 
-The Gu Zhen Ren Workshop files are not copied into this repository. Use the
-Workshop item and its authors' own distribution for the mod itself.
+模组通过游戏公开状态、可见选项和游戏提供的合法命令作决策。它不读取抽牌顺序、随机种子或未揭示房间，也不修改存档。自动游玩由玩家按 F8 主动启用。
 
-## License
+## 许可
 
-Original code in this repository is MIT licensed. SpireAdvisor remains the
-upstream project's MIT-licensed work; this repository will carry attribution
-for any upstream code that is later incorporated. No Gu Zhen Ren mod code or
-assets are included here.
+本仓库原创代码采用 MIT 许可证。没有复制《蛊真人》Workshop 模组的代码或美术资源；请从作者的 Workshop 项目获取游戏模组本体。
